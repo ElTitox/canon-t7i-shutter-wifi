@@ -122,7 +122,7 @@ test('decodes the Canon metadata and renders the report with a separate local ch
   assert.match(report, /Capacity +8,000,000,000 bytes/);
   assert.match(report, /Free space +4,000,000,000 bytes/);
   assert.match(report, /Card access +Read-only/);
-  assert.match(report, /Shots remaining +210\n\n +Fecha de comprobacion +2026-01-02/);
+  assert.match(report, /Shots remaining +210\n\n +Date checked +2026-01-02/);
 });
 
 test('reports an empty card slot without inventing capacity or free space', async () => {

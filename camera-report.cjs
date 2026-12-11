@@ -70,7 +70,7 @@ function formatCameraReport(report, date = new Date()) {
     field('Card access', sdAccess),
     field('Shots remaining', remaining),
     '',
-    field('Fecha de comprobacion', localDate(date)),
+    field('Date checked', localDate(date)),
     border,
   ].join('\n');
 }

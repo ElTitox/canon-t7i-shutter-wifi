@@ -77,7 +77,7 @@ For later readings, select the saved connection on the camera and run the comman
 
 The report shows the camera serial number, firmware, owner and nickname, battery, camera clock, lens, aperture, image quality, and SD card status, capacity, free bytes, access and shots remaining. A field marked **Not reported** was unavailable in the Wi-Fi session. For a zoom lens, the focal range from its model name is shown separately from the current focal length. The maximum and minimum aperture are the bounds of the choices the camera reports. **Card access** reflects the camera-reported read/write state.
 
-The last line, **Fecha de comprobacion**, uses the computer's local calendar date. **Camera date and time** reflects the camera's own clock.
+The last line, **Date checked**, uses the computer's local calendar date. **Camera date and time** reflects the camera's own clock.
 
 If the reader times out or the camera rejects the connection, check the IP and confirm that EOS Utility is closed. Select either the reader's saved connection or **Register a device for connection** on the camera, then retry.
 
