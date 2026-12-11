@@ -19,9 +19,11 @@ cd canon-t7i-shutter-wifi
 
 ## 2. Connect the camera to Wi-Fi
 
+The **EOS Utility desktop app is optional**. The reader connects directly from Node.js using the camera mode named **Remote control (EOS Utility)**.
+
 1. On the camera, enable Wi-Fi in **Wireless communication settings → Wi-Fi settings**.
 2. Select **Wi-Fi function → Remote control (EOS Utility) → Register a device for connection**. Use the camera's network selection to join the same Wi-Fi network as the computer. Leave the camera on the screen that tells you to start the pairing software. [Canon Wi-Fi manual, remote control setup](https://gdlp01.c-wss.com/gds/4/0300026124/01/eos-rebelt7i-800d-wff-im-en.pdf#page=78) · [Connecting through a router](https://gdlp01.c-wss.com/gds/4/0300026124/01/eos-rebelt7i-800d-wff-im-en.pdf#page=109)
-3. Find the camera's IPv4 address in the router's connected-device list. If you already use Canon EOS Utility, its **Pairing over Wi-Fi/LAN** list also shows the camera's IP while it is waiting to pair. Use the address of the camera. Then close EOS Utility on the computer so the reader can open its own connection.
+3. Find the camera's IPv4 address in the router's connected-device list. If you use Canon EOS Utility to look up the address, its **Pairing over Wi-Fi/LAN** list shows the IP while the camera is waiting to pair. Close the desktop app afterward to free the connection for the reader.
 
 ## 3. Run the reader
 
