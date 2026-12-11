@@ -75,7 +75,7 @@ Follow these camera steps for either method.
 
 For later readings, select the saved connection on the camera and run the command again. If the router assigns a different IP, look it up again using either method. Keep the ignored `.ptpip-client-id` file in the same project folder to reuse the pairing.
 
-The report shows the camera serial number, firmware, owner and nickname, battery, camera clock, lens, aperture, image quality, and SD card status, capacity, free bytes, access and shots remaining. A field marked **Not reported** was unavailable in the Wi-Fi session. For a zoom lens, the focal range from its model name is shown separately from the current focal length. The maximum and minimum aperture are the bounds of the choices the camera reports. **Card access** reflects the camera-reported read/write state.
+The report shows the camera serial number, firmware, owner and nickname, battery, camera clock, lens, aperture, image quality, and SD card status, capacity, free space, access and shots remaining. **Capacity** and **Free space** show decimal GB followed by the exact byte count. A field marked **Not reported** was unavailable in the Wi-Fi session. For a zoom lens, the focal range from its model name is shown separately from the current focal length. The maximum and minimum aperture are the bounds of the choices the camera reports. **Card access** reflects the camera-reported read/write state.
 
 The last line, **Date checked**, uses the computer's local calendar date. **Camera date and time** reflects the camera's own clock.
 

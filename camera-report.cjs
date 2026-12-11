@@ -9,8 +9,13 @@ function field(label, value) {
   return `  ${label.padEnd(23)} ${value ?? unreported}`;
 }
 
-function bytes(value) {
-  return value === undefined ? undefined : `${number.format(value)} bytes`;
+function formatStorageSize(value) {
+  if (value === undefined) return undefined;
+  const bytes = BigInt(value);
+  const hundredthsOfGb = (bytes + 5_000_000n) / 10_000_000n;
+  const whole = number.format(hundredthsOfGb / 100n);
+  const fraction = String(hundredthsOfGb % 100n).padStart(2, '0');
+  return `${whole}.${fraction} GB (${number.format(bytes)} bytes)`;
 }
 
 function aperture(value) {
@@ -65,8 +70,8 @@ function formatCameraReport(report, date = new Date()) {
     divider,
     '  SD CARD',
     field('Status', sdStatus),
-    field('Capacity', bytes(card.capacity)),
-    field('Free space', bytes(card.free)),
+    field('Capacity', formatStorageSize(card.capacity)),
+    field('Free space', formatStorageSize(card.free)),
     field('Card access', sdAccess),
     field('Shots remaining', remaining),
     '',

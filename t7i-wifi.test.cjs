@@ -84,8 +84,8 @@ test('decodes the Canon metadata and renders the report with a separate local ch
   const storageInfo = Buffer.alloc(26);
   storageInfo.writeUInt16LE(4);
   storageInfo.writeUInt16LE(1, 4);
-  storageInfo.writeBigUInt64LE(8_000_000_000n, 6);
-  storageInfo.writeBigUInt64LE(4_000_000_000n, 14);
+  storageInfo.writeBigUInt64LE(8_125_000_000n, 6);
+  storageInfo.writeBigUInt64LE(4_004_000_000n, 14);
   storageInfo.writeUInt32LE(0xffffffff, 22);
   let polls = 0;
   const calls = [];
@@ -119,8 +119,8 @@ test('decodes the Canon metadata and renders the report with a separate local ch
   assert.match(report, /Maximum aperture +f\/3\.5/);
   assert.match(report, /Minimum aperture +f\/22/);
   assert.match(report, /Image quality +RAW \+ JPEG L Fine/);
-  assert.match(report, /Capacity +8,000,000,000 bytes/);
-  assert.match(report, /Free space +4,000,000,000 bytes/);
+  assert.match(report, /Capacity +8\.13 GB \(8,125,000,000 bytes\)/);
+  assert.match(report, /Free space +4\.00 GB \(4,004,000,000 bytes\)/);
   assert.match(report, /Card access +Read-only/);
   assert.match(report, /Shots remaining +210\n\n +Date checked +2026-01-02/);
 });
