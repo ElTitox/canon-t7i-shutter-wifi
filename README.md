@@ -2,7 +2,20 @@
 
 Read the shutter count and camera details of a **Canon EOS Rebel T7i** from a computer over Wi-Fi. The reader uses PTP/IP and runs in Node.js without third-party packages.
 
-Tested on Windows with a Rebel T7i running firmware 1.1.0. The reader also recognizes the EOS 800D and Kiss X9i, the regional names for the same model.
+## Camera compatibility
+
+| Camera family | Status | Evidence |
+| --- | --- | --- |
+| **EOS Rebel T7i / EOS 800D / EOS Kiss X9i** | ✅ **Verified** | Tested over Wi-Fi on Windows with a Rebel T7i running firmware 1.1.0. The reader recognizes all three regional names. [Canon Camera Museum](https://global.canon/en/c-museum/product/dslr853.html) |
+| **EOS 77D / EOS 9000D** | ⬜ Awaiting verification | A DIGIC 7 DSLR from the same generation as the T7i. [Canon Camera Museum](https://global.canon/en/c-museum/product/dslr852.html) |
+| **EOS Rebel SL2 / EOS 200D / EOS Kiss X9** | ⬜ Awaiting verification | Another DIGIC 7 DSLR with built-in Wi-Fi. [Canon Camera Museum](https://global.canon/en/c-museum/product/dslr865.html) |
+| **EOS 6D Mark II** | ⬜ Awaiting verification | A full-frame DIGIC 7 DSLR with built-in Wi-Fi. [Canon Camera Museum](https://global.canon/en/c-museum/product/dslr866.html) |
+| **EOS 80D** | ⬜ Awaiting verification | A candidate for checking whether this reader works on a DIGIC 6 body. [DIRE Studio Wi-Fi compatibility](https://www.direstudio.com/shuttercount/tech-specs/) |
+| **EOS 5D Mark IV** | ⬜ Awaiting verification | `openshuttercounter` verified the counter query on this body over USB. Wi-Fi remains to be tested with this reader. [openshuttercounter](https://github.com/mvisonneau/openshuttercounter) |
+
+The current release accepts the T7i camera family. The other rows are candidates for community testing. [DIRE Studio lists Wi-Fi shutter count support for these candidates in its own software](https://www.direstudio.com/shuttercount/tech-specs/), which gives us a starting point.
+
+To move a model to **✅ Verified**, share a reproducible test of this reader over Wi-Fi with the model, firmware, operating system, and results. A useful check is to record the count, take a known number of photos, and confirm that the count increases by that number after reconnecting. [Contributing](#contributing)
 
 ## 1. Download the reader
 
@@ -104,7 +117,7 @@ node --test
 
 ## Contributing
 
-Contributions are welcome. If you have a camera outside the current compatibility list, we'd love your help getting the reader to work with it. Compatibility reports, documentation improvements, code, and tests all help.
+Contributions are welcome. If you have a [candidate camera](#camera-compatibility) or want to propose another model, we'd love your help getting the reader to work with it. Compatibility reports, documentation improvements, code, and tests all help.
 
 [Open an issue](https://github.com/ElTitox/canon-t7i-shutter-wifi/issues/new) with the camera model, firmware version, connection method, and what happened. If you share terminal output, redact local IP and MAC addresses, Wi-Fi details, camera serial numbers, and owner or nickname details. For code or documentation changes, [open a pull request](https://github.com/ElTitox/canon-t7i-shutter-wifi/pulls).
 
