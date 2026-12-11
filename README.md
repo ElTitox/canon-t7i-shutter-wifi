@@ -17,23 +17,63 @@ git clone https://github.com/ElTitox/canon-t7i-shutter-wifi.git
 cd canon-t7i-shutter-wifi
 ```
 
-## 2. Connect the camera to Wi-Fi
+## 2. Put the camera in Wi-Fi pairing mode
 
-The **EOS Utility desktop app is optional**. The reader connects directly from Node.js using the camera mode named **Remote control (EOS Utility)**.
+Follow these camera steps for either method.
 
-1. On the camera, enable Wi-Fi in **Wireless communication settings → Wi-Fi settings**.
-2. Select **Wi-Fi function → Remote control (EOS Utility) → Register a device for connection**. Use the camera's network selection to join the same Wi-Fi network as the computer. Leave the camera on the screen that tells you to start the pairing software. [Canon Wi-Fi manual, remote control setup](https://gdlp01.c-wss.com/gds/4/0300026124/01/eos-rebelt7i-800d-wff-im-en.pdf#page=78) · [Connecting through a router](https://gdlp01.c-wss.com/gds/4/0300026124/01/eos-rebelt7i-800d-wff-im-en.pdf#page=109)
-3. Find the camera's IPv4 address in the router's connected-device list. If you use Canon EOS Utility to look up the address, its **Pairing over Wi-Fi/LAN** list shows the IP while the camera is waiting to pair. Close the desktop app afterward to free the connection for the reader.
+1. Connect your Windows PC to your home Wi-Fi. If a USB cable is attached to the camera, unplug it so the wireless menu is available.
+2. On the T7i, go to **Menu → Wireless communication settings → Wi-Fi settings → Wi-Fi → Enable**. If the camera asks for a nickname, accept the default or enter one. [Canon's Wi-Fi setup instructions](https://gdlp01.c-wss.com/gds/4/0300026124/01/eos-rebelt7i-800d-wff-im-en.pdf#page=12)
+3. Press the camera's **Wi-Fi** button, select the computer icon for **Remote control (EOS Utility)**, then choose **Register a device for connection**. If connection history appears first, use the left or right arrow to return to the list of Wi-Fi functions.
+4. Choose **Switch network**, select the same Wi-Fi network as the PC, enter its password, then choose **Auto setting** on the IP address screen. Leave the camera on the screen asking you to start the pairing software. That screen is where the reader can pair with the camera. [Canon's router setup instructions](https://gdlp01.c-wss.com/gds/4/0300026124/01/eos-rebelt7i-800d-wff-im-en.pdf#page=118)
 
-## 3. Run the reader
+## 3. Choose how to find the camera's IP
 
-From the project folder, run the command with your camera's IPv4 address in place of the example.
+| Method | Choose it if… |
+| --- | --- |
+| [A. EOS Utility](#method-a-using-eos-utility) | You already have Canon's desktop app or prefer to see the IP in a window. |
+| [B. MAC address and `arp -a`](#method-b-using-the-mac-address-and-arp) | You want to use the camera menu and Windows Command Prompt. EOS Utility is optional. |
 
-```sh
-node t7i-wifi.cjs 192.0.2.10
-```
+### Method A using EOS Utility
 
-On the first run, confirm **T7i Shutter Wi-Fi** on the camera if prompted. Look for the **Shutter count** line in the terminal. To read it again later, activate the saved connection on the camera and run the same command. The reader reuses the pairing ID it stores locally in the ignored `.ptpip-client-id` file. Keep that file if you want to reuse the same pairing.
+1. If you need the app, download **EOS Utility** from the **Software & Drivers** section of [Canon's Rebel T7i support page](https://www.usa.canon.com/support/p/eos-rebel-t7i). Choose your Windows version and install the Canon utility.
+2. In the Windows Start menu, open **EOS Utility** and select **Pairing over Wi-Fi/LAN**. If EOS Utility already has the camera open, disconnect that session on the camera, return to **Register a device for connection**, and reopen the pairing list.
+3. Copy the **IP address** from the row for your camera. If several cameras appear, match the last six hexadecimal digits of the MAC address shown on the T7i's pairing screen.
+4. Close the pairing window and quit EOS Utility after copying the address. Leave the camera waiting so that **T7i Shutter Wi-Fi** can pair with it. [Canon's pairing guide](https://support.usa.canon.com/kb/s/article/ART167525)
+5. Continue to [Run the reader](#4-run-the-reader).
+
+### Method B using the MAC address and ARP
+
+1. On the camera, open **Menu → Wireless communication settings → Wi-Fi settings → MAC address** and note all six pairs of characters. You can also press **INFO** from the list of Wi-Fi functions to open **View info**. Return to the waiting screen from [step 2](#2-put-the-camera-in-wi-fi-pairing-mode) afterward. [Canon's MAC address screen](https://gdlp01.c-wss.com/gds/4/0300026124/01/eos-rebelt7i-800d-wff-im-en.pdf#page=135)
+2. On the PC, open the Start menu, type **cmd**, and open **Command Prompt**. Run this command.
+
+   ```cmd
+   arp -a
+   ```
+
+3. Find the camera's MAC in the **Physical Address** column. Windows uses hyphens where the camera may use colons. For example, `02:11:22:33:44:55` matches `02-11-22-33-44-55`. Copy the **Internet Address** from the same row. In this example, it would be `192.0.2.10`.
+
+   ```text
+   Internet Address      Physical Address      Type
+   192.0.2.10            02-11-22-33-44-55     dynamic
+   ```
+
+   If Windows shows several **Interface** sections, use the one for your Wi-Fi adapter. Run `ipconfig` to find the PC's Wi-Fi IPv4 address, then match it to the **Interface** heading in the ARP output.
+
+4. If the camera is missing, wait a few seconds with it on the pairing screen and try `arp -a` again. ARP shows addresses already learned by the PC, so a camera can be on Wi-Fi and still be absent from the list. Open your router's app or admin page and look under **Connected devices**, **Clients**, or **DHCP leases**. Match the same MAC there to find the IP. On many home networks, the router's admin address is the **Default Gateway** shown under Wi-Fi in `ipconfig`. If you use a guest network, move both devices to the main network so they can reach each other. [Microsoft's ARP command reference](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/arp)
+5. Keep the camera on the pairing screen and continue to [Run the reader](#4-run-the-reader).
+
+## 4. Run the reader
+
+1. Open the downloaded project folder in File Explorer, right-click a blank area and select **Open in Terminal**.
+2. Run the following command, replacing `192.0.2.10` with the camera's IPv4 address from your chosen method.
+
+   ```powershell
+   node t7i-wifi.cjs 192.0.2.10
+   ```
+
+3. On the first run, select **OK** on the camera if it asks to connect to **T7i Shutter Wi-Fi**. Look for **Shutter count** in the terminal.
+
+For later readings, select the saved connection on the camera and run the command again. If the router assigns a different IP, look it up again using either method. Keep the ignored `.ptpip-client-id` file in the same project folder to reuse the pairing.
 
 The report shows the camera serial number, firmware, owner and nickname, battery, camera clock, lens, aperture, image quality, and SD card status, capacity, free bytes, access and shots remaining. A field marked **Not reported** was unavailable in the Wi-Fi session. For a zoom lens, the focal range from its model name is shown separately from the current focal length. The maximum and minimum aperture are the bounds of the choices the camera reports. **Card access** reflects the camera-reported read/write state.
 
@@ -41,7 +81,7 @@ The last line, **Fecha de comprobacion**, uses the computer's local calendar dat
 
 If the reader times out or the camera rejects the connection, check the IP and confirm that EOS Utility is closed. Select either the reader's saved connection or **Register a device for connection** on the camera, then retry.
 
-## 4. Verify the reading
+## 5. Verify the reading
 
 1. Record the first shutter count.
 2. Disconnect the Wi-Fi session if it prevents shooting. Take exactly three single photos through the optical viewfinder.
@@ -59,6 +99,12 @@ The script connects directly to the camera at the address you supply. The report
 ```sh
 node --test
 ```
+
+## Contributing
+
+Contributions are welcome. If you have a camera outside the current compatibility list, we'd love your help getting the reader to work with it. Compatibility reports, documentation improvements, code, and tests all help.
+
+[Open an issue](https://github.com/ElTitox/canon-t7i-shutter-wifi/issues/new) with the camera model, firmware version, connection method, and what happened. If you share terminal output, redact local IP and MAC addresses, Wi-Fi details, camera serial numbers, and owner or nickname details. For code or documentation changes, [open a pull request](https://github.com/ElTitox/canon-t7i-shutter-wifi/pulls).
 
 ## Credits and license
 
