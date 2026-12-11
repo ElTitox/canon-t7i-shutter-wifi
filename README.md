@@ -79,6 +79,8 @@ The report shows the camera serial number, firmware, owner and nickname, battery
 
 The last line, **Date checked**, uses the computer's local calendar date. **Camera date and time** reflects the camera's own clock.
 
+In an interactive terminal, the reader then asks **Save this report to Downloads? [Y/N]**. Enter **Y** or **y** to save the same report as a text file in your Downloads folder and see its full path. Enter **N** or **n** to finish without saving. The filename uses the local date and time, for example `t7i-report-2026-01-02_123456.txt`. The report can contain a camera serial number and owner or nickname details. Git ignores generated reports if you move one into the project folder.
+
 If the reader times out or the camera rejects the connection, check the IP and confirm that EOS Utility is closed. Select either the reader's saved connection or **Register a device for connection** on the camera, then retry.
 
 ## 5. Verify the reading

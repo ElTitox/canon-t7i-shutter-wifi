@@ -5,6 +5,7 @@ const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { readCameraDetails } = require('./canon-details.cjs');
 const { formatCameraReport } = require('./camera-report.cjs');
+const { confirmSave, saveCameraReport } = require('./save-report.cjs');
 
 const clientName = Buffer.from('T7i Shutter Wi-Fi\0', 'utf16le');
 const pairingPath = join(__dirname, '.ptpip-client-id');
@@ -243,6 +244,32 @@ async function readCamera(host, clientId, channels, port = 15740) {
   return report.shutterCount;
 }
 
+async function runCli(host) {
+  const channels = [];
+  const onPairing = existsSync(pairingPath) ? undefined : () => {
+    console.error('Confirm “T7i Shutter Wi-Fi” on the camera if prompted.');
+  };
+  let report;
+  try {
+    report = await inspectCamera(host, loadClientId(), channels, { onPairing });
+  } finally {
+    for (const channel of channels) channel.destroy();
+  }
+  const checkedAt = new Date();
+  const reportText = formatCameraReport(report, checkedAt);
+  console.log(reportText);
+  if (report.detailsError) console.error(`Camera details incomplete: ${report.detailsError}`);
+
+  if (process.stdin.isTTY && process.stdout.isTTY && await confirmSave()) {
+    try {
+      const path = await saveCameraReport(reportText, { date: checkedAt });
+      console.log(`Report saved to ${path}`);
+    } catch (error) {
+      throw new Error(`Could not save the report to Downloads: ${error.message}`, { cause: error });
+    }
+  }
+}
+
 if (require.main === module) {
   const host = process.argv[2];
   if (host === '--help' && process.argv.length === 3) {
@@ -251,18 +278,9 @@ if (require.main === module) {
     console.error(usage);
     process.exitCode = 2;
   } else {
-    const channels = [];
-    const onPairing = existsSync(pairingPath) ? undefined : () => {
-      console.error('Confirm “T7i Shutter Wi-Fi” on the camera if prompted.');
-    };
-    Promise.resolve().then(() => inspectCamera(host, loadClientId(), channels, { onPairing })).then((report) => {
-      console.log(formatCameraReport(report));
-      if (report.detailsError) console.error(`Camera details incomplete: ${report.detailsError}`);
-    }).catch((error) => {
+    runCli(host).catch((error) => {
       console.error(error.message);
       process.exitCode = 1;
-    }).finally(() => {
-      for (const channel of channels) channel.destroy();
     });
   }
 }

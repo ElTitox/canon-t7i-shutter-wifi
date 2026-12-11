@@ -1,13 +1,16 @@
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { mkdtempSync, rmSync } = require('node:fs');
+const { readFile } = require('node:fs/promises');
 const net = require('node:net');
 const { tmpdir } = require('node:os');
-const { join } = require('node:path');
+const { basename, join } = require('node:path');
+const { Readable, Writable } = require('node:stream');
 const test = require('node:test');
 const { decodeCanonCounter, loadClientId, readCamera, readCanonShutterCounter } = require('./t7i-wifi.cjs');
 const { readCameraDetails } = require('./canon-details.cjs');
 const { formatCameraReport } = require('./camera-report.cjs');
+const { confirmSave, saveCameraReport } = require('./save-report.cjs');
 
 const exampleCounter = Buffer.from('00120000000000340000', 'hex');
 
@@ -133,6 +136,41 @@ test('reports an empty card slot without inventing capacity or free space', asyn
   assert.equal(details.storage.present, false);
   assert.equal(details.storage.free, undefined);
   assert.equal(details.remainingShots, undefined);
+});
+
+test('accepts both cases for Y and N and asks again after other input', async () => {
+  for (const [answers, expected] of [
+    [['Y\n'], true], [['y\n'], true], [['N\n'], false], [['n\n'], false],
+    [['maybe\n', ' y \n'], true], [[], false],
+  ]) {
+    let text = '';
+    const output = new Writable({
+      write(chunk, encoding, callback) {
+        text += chunk.toString();
+        callback();
+      },
+    });
+    assert.equal(await confirmSave(Readable.from(answers), output), expected);
+    assert.match(text, /Save this report to Downloads\? \[Y\/N\]/);
+    if (answers.length > 1) assert.equal(text.match(/\[Y\/N\]/g).length, 2);
+  }
+});
+
+test('writes the report verbatim and gives same-second saves distinct filenames', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 't7i-export-test-'));
+  t.after(() => rmSync(directory, { force: true, recursive: true }));
+  const date = new Date(2026, 0, 2, 12, 34, 56);
+  const first = 'Shutter count   4,660\nSerial number   EXAMPLE1234';
+  const second = 'Shutter count   4,661\nNickname       Sample camera';
+  const [firstPath, secondPath] = await Promise.all([
+    saveCameraReport(first, { directory, date }),
+    saveCameraReport(second, { directory, date }),
+  ]);
+  assert.deepEqual([basename(firstPath), basename(secondPath)].sort(), [
+    't7i-report-2026-01-02_123456-2.txt', 't7i-report-2026-01-02_123456.txt',
+  ]);
+  assert.equal(await readFile(firstPath, 'utf8'), first + '\n');
+  assert.equal(await readFile(secondPath, 'utf8'), second + '\n');
 });
 
 test('reads a shutter count through the paired PTP/IP command and event channels', { timeout: 5000 }, async () => {

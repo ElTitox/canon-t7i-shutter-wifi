@@ -1,3 +1,4 @@
 .ptpip-client-id
+t7i-report-*.txt
 *.log
 node_modules/
