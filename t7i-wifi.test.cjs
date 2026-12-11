@@ -6,6 +6,8 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const test = require('node:test');
 const { decodeCanonCounter, loadClientId, readCamera, readCanonShutterCounter } = require('./t7i-wifi.cjs');
+const { readCameraDetails } = require('./canon-details.cjs');
+const { formatCameraReport } = require('./camera-report.cjs');
 
 const exampleCounter = Buffer.from('00120000000000340000', 'hex');
 
@@ -63,6 +65,75 @@ function ptpString(value) {
 function codes(...values) {
   return Buffer.concat([integer(4, values.length), ...values.map(value => integer(2, value))]);
 }
+
+test('decodes the Canon metadata and renders the report with a separate local check date', async () => {
+  const event = (kind, code, data) => Buffer.concat([
+    integer(4, 12 + data.length), integer(4, kind), integer(4, code), data,
+  ]);
+  const prop = (code, data) => event(0xc189, code, Buffer.isBuffer(data) ? data : integer(4, data));
+  const words = (...values) => Buffer.concat(values.map(value => integer(4, value)));
+  const events = Buffer.concat([
+    prop(0xd101, 0x28), prop(0xd111, 4), prop(0xd113, Date.UTC(2026, 0, 2, 3, 4, 5) / 1000),
+    prop(0xd115, Buffer.from([0])), prop(0xd11b, 210), prop(0xd11e, 0x20001),
+    prop(0xd120, words(2, 16, 6, 0, 4, 16, 1, 0, 3)),
+    prop(0xd125, Buffer.from('Sample camera\x1b\0')), prop(0xd1a8, 1),
+    prop(0xd1d8, Buffer.from('EF-S18-55mm f/3.5-5.6 IS STM\0')),
+    event(0xc18a, 0xd101, words(3, 4, 0x25, 0x28, 0x38, 0x50)),
+    words(8, 0),
+  ]);
+  const storageInfo = Buffer.alloc(26);
+  storageInfo.writeUInt16LE(4);
+  storageInfo.writeUInt16LE(1, 4);
+  storageInfo.writeBigUInt64LE(8_000_000_000n, 6);
+  storageInfo.writeBigUInt64LE(4_000_000_000n, 14);
+  storageInfo.writeUInt32LE(0xffffffff, 22);
+  let polls = 0;
+  const calls = [];
+  const run = async (operation, params) => {
+    calls.push([operation, params]);
+    const data = { 0x1004: words(1, 0x20001), 0x1005: storageInfo }[operation];
+    return { result: 0x2001, data: data ?? (operation === 0x9116 && polls++ === 0 ? events : Buffer.alloc(0)) };
+  };
+  const details = await readCameraDetails(run, {
+    operations: [0x9114, 0x9115, 0x9116, 0x1004, 0x1005],
+    properties: [],
+    serial: 'EXAMPLE1234',
+  });
+  assert.deepEqual(calls.filter(([code]) => code === 0x9114 || code === 0x9115), [
+    [0x9114, [1]], [0x9115, [1]], [0x9115, [0]], [0x9114, [0]],
+  ]);
+  const report = formatCameraReport({
+    ...details, model: 'Canon EOS Rebel T7i', firmware: '3-1.1.0', shutterCount: 4660,
+  }, new Date(2026, 0, 2, 12));
+  assert.match(report, /CANON EOS REBEL T7I \(EOS 800D\)/);
+  assert.match(report, /Shutter count +4,660/);
+  assert.match(report, /Serial number +EXAMPLE1234/);
+  assert.match(report, /Firmware +1\.1\.0/);
+  assert.match(report, /Owner name +Not set/);
+  assert.match(report, /Nickname +Sample camera/);
+  assert.doesNotMatch(report, /\x1b/);
+  assert.match(report, /Battery level +75%/);
+  assert.match(report, /Camera date and time +2026-01-02 03:04:05/);
+  assert.match(report, /Current focal length +Not reported/);
+  assert.match(report, /Lens focal range +18–55 mm/);
+  assert.match(report, /Maximum aperture +f\/3\.5/);
+  assert.match(report, /Minimum aperture +f\/22/);
+  assert.match(report, /Image quality +RAW \+ JPEG L Fine/);
+  assert.match(report, /Capacity +8,000,000,000 bytes/);
+  assert.match(report, /Free space +4,000,000,000 bytes/);
+  assert.match(report, /Card access +Read-only/);
+  assert.match(report, /Shots remaining +210\n\n +Fecha de comprobacion +2026-01-02/);
+});
+
+test('reports an empty card slot without inventing capacity or free space', async () => {
+  const details = await readCameraDetails(async () => ({ result: 0x2001, data: integer(4, 0) }), {
+    operations: [0x1004],
+    properties: [],
+  });
+  assert.equal(details.storage.present, false);
+  assert.equal(details.storage.free, undefined);
+  assert.equal(details.remainingShots, undefined);
+});
 
 test('reads a shutter count through the paired PTP/IP command and event channels', { timeout: 5000 }, async () => {
   const handledOperations = [];

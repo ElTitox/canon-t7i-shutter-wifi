@@ -1,13 +1,16 @@
 const net = require('node:net');
 const { once } = require('node:events');
 const { randomBytes } = require('node:crypto');
-const { readFileSync, writeFileSync } = require('node:fs');
+const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
+const { readCameraDetails } = require('./canon-details.cjs');
+const { formatCameraReport } = require('./camera-report.cjs');
 
 const clientName = Buffer.from('T7i Shutter Wi-Fi\0', 'utf16le');
+const pairingPath = join(__dirname, '.ptpip-client-id');
 const usage = 'Usage: node t7i-wifi.cjs CAMERA_IPV4_ADDRESS';
 
-function loadClientId(path = join(__dirname, '.ptpip-client-id')) {
+function loadClientId(path = pairingPath) {
   try {
     return readClientId(path);
   } catch (error) {
@@ -68,7 +71,12 @@ async function connect(host, port, channels) {
   }
 
   await once(socket, 'connect');
-  return { send, receive };
+  return {
+    send,
+    receive,
+    setTimeout: milliseconds => socket.setTimeout(milliseconds),
+    isOpen: () => !socket.destroyed,
+  };
 }
 
 async function operation(commands, code, transaction, params = [], payload) {
@@ -110,6 +118,7 @@ function identify(data) {
   let offset = 8;
   function readString() {
     const length = data.readUInt8(offset++) * 2;
+    if (offset + length > data.length) throw new Error('Truncated PTP/IP string');
     const value = data.toString('utf16le', offset, offset + Math.max(0, length - 2));
     offset += length;
     return value;
@@ -132,7 +141,11 @@ function identify(data) {
   const properties = readCodes();
   readCodes();
   readCodes();
-  return { operations, properties, manufacturer: readString(), model: readString(), firmware: readString() };
+  const manufacturer = readString();
+  const model = readString();
+  const firmware = readString();
+  const serial = offset < data.length ? readString() : undefined;
+  return { operations, properties, manufacturer, model, firmware, serial };
 }
 
 const hex = (code) => `0x${code.toString(16).toUpperCase()}`;
@@ -177,9 +190,9 @@ async function readCanonShutterCounter(run) {
   }
 }
 
-async function readCamera(host, clientId, channels, port = 15740) {
+async function inspectCamera(host, clientId, channels, { port = 15740, includeDetails = true, onPairing } = {}) {
   const commands = await connect(host, port, channels);
-  console.log('PTP/IP connected. Confirm “T7i Shutter Wi-Fi” on the camera if prompted.');
+  onPairing?.();
   commands.send(1, Buffer.concat([clientId, clientName, uint32(0x00010000)]));
   const init = await commands.receive();
   if (init.type === 5) throw new Error(`Camera refused pairing (${init.body.readUInt32LE()})`);
@@ -188,33 +201,46 @@ async function readCamera(host, clientId, channels, port = 15740) {
   const events = await connect(host, port, channels);
   events.send(3, init.body.subarray(0, 4));
   if ((await events.receive()).type !== 4) throw new Error('Camera refused the event channel');
-  console.log('PTP/IP pairing accepted.');
 
   const info = await operation(commands, 0x1001, 0);
   if (info.result !== 0x2001) throw new Error(`Camera rejected the device information request (${hex(info.result)})`);
   const identity = identify(info.data);
-  console.log(`${identity.manufacturer} ${identity.model} · firmware ${identity.firmware}`);
   const intendedModel = /^(?:canon )?(?:eos )?(?:rebel t7i|800d|kiss x9i)$/i;
   if (!intendedModel.test(identity.model)) throw new Error('Camera is not a Rebel T7i, EOS 800D, or Kiss X9i');
-  console.log(`Standard shutter count property 0xD1AC: ${identity.properties.includes(0xd1ac) ? 'available' : 'unavailable'}`);
-  const supportsCanonRead = [0x9052, 0x9053].every(code => identity.operations.includes(code));
-  console.log(`Canon counter operations 0x9052/0x9053: ${supportsCanonRead ? 'available' : 'unavailable'}`);
   const opened = await operation(commands, 0x1002, 0, [1]);
   if (opened.result !== 0x2001) throw new Error(`Could not open the PTP session (${hex(opened.result)})`);
 
   let transaction = 1;
   const run = (code, params, payload) => operation(commands, code, transaction++, params, payload);
   try {
-    const count = await run(0x1015, [0xd1ac]);
-    if (count.result === 0x2001 && count.data.length === 4) {
-      return count.data.readUInt32LE();
-    } else if (supportsCanonRead) {
-      return await readCanonShutterCounter(run);
+    const response = await run(0x1015, [0xd1ac]);
+    let shutterCount;
+    if (response.result === 0x2001 && response.data.length === 4) {
+      shutterCount = response.data.readUInt32LE();
+    } else if ([0x9052, 0x9053].every(code => identity.operations.includes(code))) {
+      shutterCount = await readCanonShutterCounter(run);
+    } else {
+      throw new Error(`Camera did not return a shutter count (${hex(response.result)}; ${response.data.length} bytes).`);
     }
-    throw new Error(`Camera did not return a shutter count (${hex(count.result)}; ${count.data.length} bytes).`);
+
+    let details = {};
+    if (includeDetails) {
+      commands.setTimeout(6000);
+      try {
+        details = await readCameraDetails(run, identity);
+      } catch (error) {
+        details = { detailsError: error.message };
+      }
+    }
+    return { model: identity.model, firmware: identity.firmware, serial: identity.serial, shutterCount, ...details };
   } finally {
-    await run(0x1003);
+    if (commands.isOpen()) await run(0x1003);
   }
+}
+
+async function readCamera(host, clientId, channels, port = 15740) {
+  const report = await inspectCamera(host, clientId, channels, { port, includeDetails: false });
+  return report.shutterCount;
 }
 
 if (require.main === module) {
@@ -226,8 +252,12 @@ if (require.main === module) {
     process.exitCode = 2;
   } else {
     const channels = [];
-    Promise.resolve().then(() => readCamera(host, loadClientId(), channels)).then((count) => {
-      console.log(`Shutter count: ${count}`);
+    const onPairing = existsSync(pairingPath) ? undefined : () => {
+      console.error('Confirm “T7i Shutter Wi-Fi” on the camera if prompted.');
+    };
+    Promise.resolve().then(() => inspectCamera(host, loadClientId(), channels, { onPairing })).then((report) => {
+      console.log(formatCameraReport(report));
+      if (report.detailsError) console.error(`Camera details incomplete: ${report.detailsError}`);
     }).catch((error) => {
       console.error(error.message);
       process.exitCode = 1;
@@ -237,4 +267,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { decodeCanonCounter, loadClientId, readCamera, readCanonShutterCounter };
+module.exports = { decodeCanonCounter, inspectCamera, loadClientId, readCamera, readCanonShutterCounter };
