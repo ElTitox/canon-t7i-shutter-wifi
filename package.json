@@ -1,0 +1,19 @@
+{
+  "name": "canon-t7i-shutter-wifi",
+  "version": "0.2.0-beta",
+  "description": "Canon camera information and shutter count over Wi-Fi",
+  "main": "desktop/main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "native:assets": "node desktop/prepare-native.cjs",
+    "native:build": "npm run native:assets && node desktop/build-native.cjs",
+    "test": "node --test t7i-wifi.test.cjs canon-discovery.test.cjs desktop/history.test.cjs desktop/pdf-report.test.cjs"
+  },
+  "devDependencies": {
+    "@fontsource/noto-sans": "^5.3.1",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "electron": "45.8.2",
+    "pdf-lib": "^1.17.1"
+  }
+}

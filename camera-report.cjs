@@ -30,7 +30,7 @@ function localDate(date) {
   ].join('-');
 }
 
-function formatCameraReport(report, date = new Date()) {
+function cameraReportData(report) {
   const model = cleanText(report.model);
   const alias = /rebel t7i|kiss x9i/i.test(model) ? ' (EOS 800D)' : '';
   const firmware = cleanText(report.firmware)?.replace(/^\d+-(?=\d+\.\d+)/, '');
@@ -46,38 +46,49 @@ function formatCameraReport(report, date = new Date()) {
   const minAperture = aperture(report.minAperture);
   const maxAperture = aperture(report.maxAperture);
 
+  return {
+    model: model + alias,
+    shutterCount: number.format(report.shutterCount),
+    sections: [
+      { title: 'Camera', fields: [
+        ['Serial number', cleanText(report.serial) || undefined],
+        ['Firmware', firmware || undefined],
+        ['Owner name', (cleanText(report.owner) ?? unreported) || 'Not set'],
+        ['Nickname', (cleanText(report.nickname) ?? unreported) || 'Not set'],
+        ['Battery level', report.battery],
+        ['Camera date and time', report.cameraTime],
+      ] },
+      { title: 'Lens & image', fields: [
+        ['Lens', lens],
+        ['Current focal length', lensLength],
+        ...(ratedFocalRange ? [['Lens focal range', ratedFocalRange]] : []),
+        ['Current aperture', aperture(report.aperture)],
+        ['Maximum aperture', maxAperture],
+        ['Minimum aperture', minAperture],
+        ['Image quality', report.imageQuality],
+      ] },
+      { title: 'SD card', fields: [
+        ['Status', sdStatus],
+        ['Capacity', formatStorageSize(card.capacity)],
+        ['Free space', formatStorageSize(card.free)],
+        ['Card access', sdAccess],
+        ['Shots remaining', remaining],
+      ] },
+    ],
+  };
+}
+
+function formatCameraReport(report, date = new Date()) {
+  const data = cameraReportData(report);
   return [
     border,
-    `  ${model.toUpperCase()}${alias}`,
-    field('Shutter count', number.format(report.shutterCount)),
-    divider,
-    '  CAMERA',
-    field('Serial number', cleanText(report.serial) || undefined),
-    field('Firmware', firmware || undefined),
-    field('Owner name', (cleanText(report.owner) ?? unreported) || 'Not set'),
-    field('Nickname', (cleanText(report.nickname) ?? unreported) || 'Not set'),
-    field('Battery level', report.battery),
-    field('Camera date and time', report.cameraTime),
-    divider,
-    '  LENS & IMAGE',
-    field('Lens', lens),
-    field('Current focal length', lensLength),
-    ...(ratedFocalRange ? [field('Lens focal range', ratedFocalRange)] : []),
-    field('Current aperture', aperture(report.aperture)),
-    field('Maximum aperture', maxAperture),
-    field('Minimum aperture', minAperture),
-    field('Image quality', report.imageQuality),
-    divider,
-    '  SD CARD',
-    field('Status', sdStatus),
-    field('Capacity', formatStorageSize(card.capacity)),
-    field('Free space', formatStorageSize(card.free)),
-    field('Card access', sdAccess),
-    field('Shots remaining', remaining),
+    `  ${data.model.toUpperCase()}`,
+    field('Shutter count', data.shutterCount),
+    ...data.sections.flatMap(section => [divider, '  ' + section.title.toUpperCase(), ...section.fields.map(([label, value]) => field(label, value))]),
     '',
     field('Date checked', localDate(date)),
     border,
   ].join('\n');
 }
 
-module.exports = { formatCameraReport };
+module.exports = { cameraReportData, formatCameraReport };

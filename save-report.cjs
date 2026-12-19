@@ -1,4 +1,5 @@
 const { execFile } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const { mkdir, open, unlink } = require('node:fs/promises');
 const { homedir } = require('node:os');
 const { isAbsolute, join } = require('node:path');
@@ -62,30 +63,54 @@ function reportTimestamp(date) {
   return `${day}_${time}`;
 }
 
-async function saveCameraReport(report, { directory, date = new Date() } = {}) {
+async function saveReportFiles(files, { directory, date = new Date() } = {}) {
   const downloads = directory ?? await downloadsDirectory();
   await mkdir(downloads, { recursive: true });
   const stem = `t7i-report-${reportTimestamp(date)}`;
   for (let copy = 1; ; copy++) {
     const name = copy === 1 ? stem : `${stem}-${copy}`;
-    const path = join(downloads, `${name}.txt`);
-    let file;
+    const opened = [];
     try {
-      file = await open(path, 'wx', 0o600);
+      for (const item of files) {
+        const path = join(downloads, `${name}.${item.extension}`);
+        const handle = await open(path, 'wx', 0o600);
+        opened.push({ path, handle, content: item.content });
+      }
     } catch (error) {
+      for (const file of opened) {
+        await file.handle.close().catch(() => {});
+        await unlink(file.path).catch(() => {});
+      }
       if (error.code === 'EEXIST') continue;
       throw error;
     }
     try {
-      await file.writeFile(`${report}\n`, 'utf8');
-      await file.close();
+      for (const file of opened) await file.handle.writeFile(file.content);
+      for (const file of opened) await file.handle.close();
     } catch (error) {
-      await file.close().catch(() => {});
-      await unlink(path).catch(() => {});
+      for (const file of opened) {
+        await file.handle.close().catch(() => {});
+        await unlink(file.path).catch(() => {});
+      }
       throw error;
     }
-    return path;
+    return opened.map(file => file.path);
   }
 }
 
-module.exports = { confirmSave, downloadsDirectory, saveCameraReport };
+async function saveCameraReport(report, options) {
+  const [path] = await saveReportFiles([{ extension: 'txt', content: `${report}\n` }], options);
+  return path;
+}
+
+async function savePdfReport(pdf, options) {
+  if (!Buffer.isBuffer(pdf) || pdf.subarray(0, 5).toString() !== '%PDF-') throw new Error('Invalid PDF data');
+  const checksum = createHash('sha256').update(pdf).digest('hex');
+  const [path, checksumPath] = await saveReportFiles([
+    { extension: 'pdf', content: pdf },
+    { extension: 'pdf.sha256', content: `${checksum}\n` },
+  ], options);
+  return { path, checksumPath, checksum };
+}
+
+module.exports = { confirmSave, downloadsDirectory, saveCameraReport, savePdfReport };

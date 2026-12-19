@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' ipc: http://ipc.localhost; font-src 'self'">
+  <title>Canon T7i Shutter Wi-Fi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i></span><div>Shutter Wi-Fi<small>Canon camera utility</small></div></div>
+    <nav aria-label="Main navigation">
+      <button class="nav active" data-page="summary"><span aria-hidden="true">▦</span>Camera summary</button>
+      <button class="nav" data-page="history"><span aria-hidden="true">◷</span>Check history</button>
+      <button class="nav" data-page="connection"><span aria-hidden="true">⌁</span>Connection guide</button>
+      <button class="nav" data-page="export"><span aria-hidden="true">⇩</span>Report &amp; export</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="network"><span id="status-dot" class="dot"></span><div><div id="side-status">Ready to connect</div><small>Wi-Fi / PTP-IP</small></div></div>
+      <button class="project" id="project">View project on GitHub ↗</button>
+    </div>
+  </aside>
+  <main>
+    <header><div><h1 id="page-title">Camera summary</h1><p id="page-subtitle">Camera diagnostics over your local network</p></div><div class="status" id="status" role="status"><span class="dot"></span>Ready to connect</div></header>
+    <section id="connection-panel" class="connect-panel" aria-label="Camera connection">
+      <div class="discovery-heading">
+        <div class="discovery-info"><div class="wifi-mark" aria-hidden="true">⌁</div><div><h2>Find your camera</h2><p id="discovery-message" role="status">Searching your local network…</p></div></div>
+        <button id="discover" class="secondary" type="button">Search again</button>
+      </div>
+      <form id="connect-form">
+        <div id="discovered" hidden><label for="camera-choice">Detected cameras</label><select id="camera-choice"></select></div>
+        <details id="manual"><summary>Enter IP manually</summary><label class="sr-only" for="host">Camera IP address</label><input id="host" placeholder="192.168.x.x" autocomplete="off"></details>
+        <button class="primary" id="connect" type="submit" disabled>Connect &amp; check</button>
+      </form>
+      <p id="message" role="status">Enable remote control (EOS Utility) on your camera.</p>
+    </section>
+    <div id="summary" class="page">
+      <section class="overview">
+        <article class="counter card"><div class="card-heading"><h2>Shutter count</h2><span class="shutter-symbol" aria-hidden="true">◎</span></div><div id="count" class="count">—</div><div class="counter-context"><span>Reported shutter actuations</span><span id="count-change" class="change-badge" hidden></span></div><div class="checked"><span>Date checked</span><strong id="checked">—</strong></div></article>
+        <article class="card identity"><div class="card-heading"><h2>Camera body</h2><span class="body-symbol" aria-hidden="true">▣</span></div><div id="model" class="model">No camera checked</div><dl id="identity"></dl></article>
+      </section>
+      <section class="details">
+        <article class="card lens"><div class="card-heading"><h2>Lens &amp; image</h2><span class="card-symbol" aria-hidden="true">◉</span></div><div id="lens-model" class="lens-model">—</div><dl id="lens-fields"></dl></article>
+        <div class="right-stack">
+          <article class="card camera-status"><div class="card-heading"><h2>Camera status</h2><span class="card-symbol" aria-hidden="true">▥</span></div><div class="meter-heading"><span>Battery level</span><strong id="battery-label">—</strong></div><div id="battery-meter" class="battery-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div><dl id="camera-fields"></dl></article>
+          <article class="card storage"><div class="card-heading"><h2>SD card</h2><span class="card-symbol" aria-hidden="true">▤</span></div><div class="meter-heading"><span>Storage used</span><strong id="storage-percent">—</strong></div><progress id="storage-bar" max="100" aria-label="Storage used"></progress><dl id="storage-fields"></dl></article>
+        </div>
+      </section>
+    </div>
+    <section id="history" class="page" hidden>
+      <div class="history-toolbar"><div><h2>Saved checks</h2><p id="history-description">Successful checks are recorded on this computer.</p></div><label for="history-camera">Camera <select id="history-camera"><option value="all">All cameras</option></select></label></div>
+      <div id="history-empty" class="card empty"><div class="empty-icon" aria-hidden="true">◷</div><h2>No checks recorded yet</h2><p>Connect to a camera to start tracking its shutter count.</p><button id="history-connect" class="primary">Check a camera</button></div>
+      <div id="history-data" hidden>
+        <section class="history-stats"><article class="card"><h2>Checks recorded</h2><strong id="history-total">—</strong></article><article class="card"><h2>Latest shutter count</h2><strong id="history-latest">—</strong></article><article class="card"><h2>Change since previous check</h2><strong id="history-change">—</strong></article></section>
+        <article class="card chart-card"><div class="card-heading"><h2>Shutter count over time</h2><span id="chart-camera" class="chart-camera"></span></div><canvas id="history-chart" width="900" height="200" role="img" aria-label="Chart of recorded shutter counts over time"></canvas><p id="chart-empty" class="chart-empty" hidden>Select an individual camera to view its trend.</p></article>
+        <article class="card history-table"><h2>Check log</h2><div class="table-scroll"><table><thead><tr><th scope="col">Date checked</th><th scope="col">Camera</th><th scope="col">Shutter count</th><th scope="col">Change</th></tr></thead><tbody id="history-rows"></tbody></table></div></article>
+      </div>
+    </section>
+    <section id="connection" class="page card guide" hidden>
+      <h2>Connect your camera</h2><ol><li>Connect the computer and the camera to the same Wi-Fi network.</li><li>On the camera, open Wi-Fi function, select Remote control (EOS Utility), then Register a device for connection or choose the saved pairing.</li><li>Select Search again and choose your camera from the results.</li><li>Select Connect &amp; check. Confirm T7i Shutter Wi-Fi on the camera if prompted.</li></ol><p>If discovery finds no camera, check that local network access is permitted and EOS Utility is closed. You can enter the camera IP manually or find it using <code>arp -a</code> and the camera's MAC address.</p><p>Supported aliases: EOS Rebel T7i, EOS 800D and EOS Kiss X9i.</p>
+    </section>
+    <section id="export" class="page" hidden>
+      <div class="card export-overview"><h2>Latest camera check</h2><div class="export-preview"><div><span>Camera</span><strong id="export-model">No camera checked</strong></div><div><span>Shutter count</span><strong id="export-count">—</strong></div><div><span>Date checked</span><strong id="export-date">—</strong></div></div></div>
+      <div class="export-options">
+        <article class="card export-option"><div class="card-heading"><h2>Camera inspection report</h2><span class="file-type">PDF</span></div><p>Printable A4 report with camera details, shutter count, date checked and a report data fingerprint. A SHA-256 checksum file is saved alongside the PDF.</p><label class="export-personal"><input type="checkbox" id="include-owner"> Include owner name and nickname</label><button class="primary" id="save-pdf" disabled>Save PDF report</button></article>
+        <article class="card export-option"><div class="card-heading"><h2>Plain text report</h2><span class="file-type">TXT</span></div><p>A text copy of the latest camera check, including serial number and owner information when reported.</p><button class="secondary" id="save" disabled>Save TXT report</button></article>
+      </div>
+      <div class="card export-result"><p role="status" id="save-status">Check a camera to enable export.</p><button class="secondary" id="show-file" disabled>Show saved file</button></div>
+    </section>
+    <footer>Canon T7i Shutter Wi-Fi <span>Local camera information</span></footer>
+  </main>
+  <script src="bridge.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

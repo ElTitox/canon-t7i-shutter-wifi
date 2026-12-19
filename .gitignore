@@ -1,4 +1,10 @@
 .ptpip-client-id
 t7i-report-*.txt
+t7i-report-*.pdf
+t7i-report-*.pdf.sha256
 *.log
 node_modules/
+native-dist/
+native-core/target/
+src-tauri/target/
+src-tauri/gen/
